@@ -1,115 +1,60 @@
 # Date Night
-A personalized date night app I made for my girlfriend as a side project that solves the ”what to eat” dilemma with
-a fun and user-friendly way that allows my partner and I to effortlessly catalog places and restaurants we visit.
 
-This app has been built with a MERN stack utilizing React for the frontend and Express for the backend.
-<img width="1710" alt="image" src="https://github.com/diti85/date-night/assets/101580207/a2dc43dc-aee8-41b1-9dd8-bc163326f4da">
+A private app for two that ends the "what do you want to eat?" loop. Keep the places you love and the ones you
+want to try, and let AI decide where to go tonight.
 
-## Local run instructions
-Clone the repo and cd into it.
+This is a ground-up rebuild of the original MERN app (still in git history before the `ai-rebuild` branch).
 
-1. Run the following commands in the root directory
+## What it does
 
-``` npm ci ```
-``` npm run dev```
+- **Tonight** — pick a mood, press one button, get one place from your list with the reason and what to order.
+  "Not feeling it" picks again; "We're going" logs the visit.
+- **Ask** — a concierge chat that knows your whole list. It can decide for you, save places you describe, log
+  visits and ratings, schedule date night, and search the web for somewhere new.
+- **Places** — your catalog. Describe a place the way you'd text it and AI fills in the form, or fill it in by
+  hand. Filter by status and tag. "Find somewhere new" runs a live web search matched to your taste.
+- **Plan** — the countdown to your next date night, plus an AI-built itinerary around your saved places.
+- **Us** — names, city, dietary notes, an AI-written taste profile, and the shared passcode.
 
-This will startup the react project which runs the frontend.
+## Stack
 
-1. Open another temrinal and cd into the backend by running ```cd backend```
-1. Run the following commands in the backend directory:
+- Next.js 16 (App Router, Cache Components) on Vercel
+- AI SDK 7 through Vercel AI Gateway — Claude Sonnet 5.5 / Haiku 5.5 first, falling back to GPT-5.2 / GPT-4.1 mini
+  when the team's gateway credits don't cover Claude. Web search uses the gateway's Perplexity Search tool.
+- Neon Postgres (Vercel Marketplace), plain SQL via `@neondatabase/serverless`
+- Tailwind CSS 4
 
-``` npm ci ```
-``` node index ```
+## Access
 
-# API Documentation
+There are no user accounts. The first visitor sets the two names and a shared passcode; after that the passcode
+is required. It is stored as a salted scrypt hash, sessions are random tokens in an httpOnly cookie, and wrong
+attempts are rate-limited per address.
 
-## Get Places
-- URL: `/api/places`
-- Method: GET
-- Description: Retrieves all places from the database.
-- Response:
-  - Status Code: 200 (OK)
-  - Body: Array of place objects
+## Run it locally
 
-## Create Place
-- URL: `/api/places`
-- Method: POST
-- Description: Creates a new place in the database.
-- Request Body:
-  - name (string): The name of the place
-  - location (string): The location of the place
-  - firstTime (boolean): Indicates if it's the first time visiting the place
-  - selectedCategories (array): Array of selected categories for the place
-  - rating (number): The rating of the place
-  - reviews (array): Array of reviews for the place
-- Response:
-  - Status Code: 200 (OK)
-  - Body: The created place object
+```bash
+vercel link          # once: connect this folder to the Vercel project
+vercel env pull      # writes .env.local (database URL + a 12-hour AI Gateway token)
+npm install
+npm run dev
+```
 
-## Delete Place
-- URL: `/api/places/:id`
-- Method: DELETE
-- Description: Deletes a place from the database.
-- Parameters:
-  - id (string): The ID of the place to delete
-- Response:
-  - Status Code: 200 (OK)
-  - Body: The deleted place object
+`npm run build` creates any missing database tables before building (`scripts/migrate.mjs`).
 
-## Update Place
-- URL: `/api/places/:id`
-- Method: PUT
-- Description: Updates a place in the database.
-- Parameters:
-  - id (string): The ID of the place to update
-- Request Body:
-  - name (string, optional): The updated name of the place
-  - location (string, optional): The updated location of the place
-  - firstTime (boolean, optional): Indicates if it's the first time visiting the place
-  - selectedCategories (array, optional): Updated array of selected categories for the place
-  - rating (number, optional): The updated rating of the place
-  - reviews (array, optional): Updated array of reviews for the place
-- Response:
-  - Status Code: 200 (OK)
-  - Body: The updated place object
+## Configuration
 
-## Add Category
-- URL: `/api/categories/add`
-- Method: POST
-- Description: Adds a new category to the database.
-- Request Body:
-  - name (string): The name of the category
-- Response:
-  - Status Code: 201 (Created)
-  - Body: The result of the insertion
+All optional, set as Vercel environment variables:
 
-## Get Categories
-- URL: `/api/categories`
-- Method: GET
-- Description: Retrieves all categories from the database.
-- Response:
-  - Status Code: 200 (OK)
-  - Body: Array of category objects
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AI_MODEL_SMART` | `anthropic/claude-sonnet-5.5` | Picks, plans, chat, discovery |
+| `AI_MODEL_SMART_FALLBACKS` | `openai/gpt-5.2` | Comma-separated fallbacks |
+| `AI_MODEL_FAST` | `anthropic/claude-haiku-5.5` | Turning a note into a place |
+| `AI_MODEL_FAST_FALLBACKS` | `openai/gpt-4.1-mini` | Comma-separated fallbacks |
+| `AI_DAILY_LIMIT` | `200` | Maximum AI requests per day |
 
-## Delete Category
-- URL: `/api/categories/:id`
-- Method: DELETE
-- Description: Deletes a category from the database.
-- Parameters:
-  - id (string): The ID of the category to delete
-- Response:
-  - Status Code: 200 (OK)
-  - Body: The result of the deletion
+## Deploy
 
-## Update Category
-- URL: `/api/categories/:id`
-- Method: PUT
-- Description: Updates a category in the database.
-- Parameters:
-  - id (string): The ID of the category to update
-- Request Body:
-  - name (string): The updated name of the category
-- Response:
-  - Status Code: 200 (OK)
-  - Body: The result of the update
-
+```bash
+vercel deploy --prod
+```
